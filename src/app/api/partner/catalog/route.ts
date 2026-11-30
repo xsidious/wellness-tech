@@ -17,21 +17,36 @@ export async function GET(request: Request) {
   return NextResponse.json({
     ok: true,
     site: request.headers.get("x-wt-partner-site") || "",
-    products: products.map((p) => ({
-      id: p.id,
-      sku: p.sku,
-      platformProductId: p.rxcoreFormularyId || p.id,
-      name: p.name,
-      productClass: p.productClass,
-      category: p.category,
-      form: p.form,
-      strength: p.strength,
-      size: p.size,
-      storage: p.storage,
-      rxRequired: p.rxRequired,
-      officeUse: p.officeUse,
-      priceCents: p.priceCents,
-      description: p.description,
-    })),
+    products: products.map((p) => {
+      const isPrescribeUsa =
+        /^PUSA-/i.test(p.sku) ||
+        /^PrescribeUSA/i.test(p.category) ||
+        /prescribeusa/i.test(p.description || "");
+      return {
+        id: p.id,
+        sku: p.sku,
+        platformProductId: p.rxcoreFormularyId || p.id,
+        name: p.name,
+        productClass: p.productClass,
+        category: p.category,
+        form: p.form,
+        strength: p.strength,
+        size: p.size,
+        storage: p.storage,
+        rxRequired: p.rxRequired,
+        officeUse: p.officeUse,
+        priceCents: p.priceCents,
+        description: p.description,
+        vendor: isPrescribeUsa ? "PRESCRIBEUSA" : "EVENTIDE",
+        // Flat catalog (no variants) — partner desks read sku/name/priceCents at product level.
+        variants: [
+          {
+            sku: p.sku,
+            name: [p.strength, p.size, p.form].filter(Boolean).join(" · ") || p.name,
+            priceCents: p.priceCents,
+          },
+        ],
+      };
+    }),
   });
 }
