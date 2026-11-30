@@ -144,6 +144,24 @@ export function routeSource(productClass: ProductClass) {
   return "Held";
 }
 
+/** Preferred fulfillment vendor for staff desks. */
+export type PharmacyVendor = "EVENTIDE" | "PRESCRIBEUSA";
+
+export function pharmacyVendorForProduct(input: {
+  sku?: string | null;
+  category?: string | null;
+  source?: string | null;
+  rxcoreFormularyId?: string | null;
+}): PharmacyVendor {
+  if (
+    String(input.source || "").toUpperCase() === "PRESCRIBEUSA" ||
+    isPrescribeUsaProduct(input)
+  ) {
+    return "PRESCRIBEUSA";
+  }
+  return "EVENTIDE";
+}
+
 export function tierLabel(tier: number) {
   if (tier <= 0) return "Tier 0 · Browse";
   if (tier === 1) return "Tier 1 · Prescriber";

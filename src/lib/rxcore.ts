@@ -6,6 +6,7 @@ import {
   canOrder,
   commissionCents,
   isEventidePlacementClass,
+  isPrescribeUsaProduct,
   isProductClass,
   isSandboxPharmacyOrderId,
   routeSource,
@@ -264,8 +265,60 @@ export async function openRxcoreOrder(input: {
     });
   }
 
-  // 503A/503B + RND (Eventide R&D / RUO catalog) all place through VitaRelay Practice API.
-  const rxLines = order.lines.filter((line) => isEventidePlacementClass(line.productClass));
+  // Split PrescribeUSA vs Eventide — PUSA never goes through VitaRelay.
+  const productsForLines = await prisma.product.findMany({
+    where: { sku: { in: order.lines.map((line) => line.sku) } },
+    select: { sku: true, category: true, rxcoreFormularyId: true },
+  });
+  const productMeta = new Map(productsForLines.map((p) => [p.sku, p]));
+  const pusaLines = order.lines.filter((line) =>
+    isPrescribeUsaProduct({
+      sku: line.sku,
+      category: productMeta.get(line.sku)?.category,
+      rxcoreFormularyId: productMeta.get(line.sku)?.rxcoreFormularyId,
+    }),
+  );
+  const rxLines = order.lines.filter(
+    (line) =>
+      isEventidePlacementClass(line.productClass) &&
+      !isPrescribeUsaProduct({
+        sku: line.sku,
+        category: productMeta.get(line.sku)?.category,
+        rxcoreFormularyId: productMeta.get(line.sku)?.rxcoreFormularyId,
+      }),
+  );
+
+  if (pusaLines.length) {
+    await prisma.orderLine.updateMany({
+      where: { orderId: order.id, sku: { in: pusaLines.map((line) => line.sku) } },
+      data: { routedSource: "PrescribeUSA" },
+    });
+  }
+
+  // PrescribeUSA-only carts: accept on WT desk without Eventide placement.
+  if (pusaLines.length && !rxLines.length) {
+    const pusaRef = `PUSA-${order.invoiceNumber || order.id.slice(-8)}`;
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: "submitted",
+        escriptStatus: "prescribeusa_manual",
+        eventideOrderId: pusaRef,
+        rxcoreOrderId: pusaRef,
+        placementError: "",
+        splitMessage:
+          "PrescribeUSA order queued on Wellness Tech. Fulfillment is outside VitaRelay — process with PrescribeUSA.",
+        pharmacyId: null,
+      },
+    });
+    await audit({
+      action: "prescribeusa.order_queued",
+      object: order.id,
+      after: pusaRef,
+    });
+    return pusaRef;
+  }
+
   if (eventideConfigured() && rxLines.length) {
     let prescription = input.prescription;
     if (!prescription?.patient) {
