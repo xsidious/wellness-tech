@@ -339,6 +339,17 @@ function loadPrescribeUsaRows(): PrescribeUsaImportRow[] {
   }
 }
 
+/** Portal product id (sheetId) -> mirrored real PrescribeUSA product photo in /public/vendor/prescribeusa. */
+function loadPrescribeUsaImageMap(): Record<string, string> {
+  try {
+    const path = resolve(process.cwd(), "data/pusa-images.json");
+    if (!existsSync(path)) return {};
+    return JSON.parse(readFileSync(path, "utf8")) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
 function pusaImageForForm(form: string) {
   const f = form.toLowerCase();
   if (/pen/.test(f)) {
@@ -363,6 +374,7 @@ export async function syncPrescribeUsaCatalog(actorId = "") {
     return { ok: false as const, error: "No PrescribeUSA rows found in data/pusa-products.json." };
   }
   const syncedAt = new Date();
+  const pusaImages = loadPrescribeUsaImageMap();
   let upserted = 0;
   let skipped = 0;
 
@@ -389,7 +401,9 @@ export async function syncPrescribeUsaCatalog(actorId = "") {
         ? Math.round(Number(line.priceCents))
         : partnerPriceCentsFromFormulary(line.wholesaleDollars ?? 0);
     const rxRequired = line.rxRequired != null ? Boolean(line.rxRequired) : true;
-    const imageUrl = pusaImageForForm(form);
+    // Real PrescribeUSA photo when we have one; generic form image only for brand-new products.
+    const realImage = line.sheetId ? pusaImages[line.sheetId] : undefined;
+    const imageUrl = realImage || pusaImageForForm(form);
     const description = [
       line.description || "",
       line.subcategory ? `Subcategory: ${line.subcategory}` : "",
@@ -440,7 +454,7 @@ export async function syncPrescribeUsaCatalog(actorId = "") {
         active: true,
         holdReason: "",
         description,
-        imageUrl,
+        ...(realImage ? { imageUrl: realImage } : {}),
         lastSyncedAt: syncedAt,
       },
     });
