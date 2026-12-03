@@ -54,6 +54,7 @@ function practiceGroups(
           },
           { href: "/portal/support", label: "Support" },
           { href: "/portal/education", label: "Education" },
+        { href: "/portal/training", label: "Training" },
         ],
       },
     ];
@@ -119,6 +120,7 @@ function practiceGroups(
         { href: "/portal/resources/calculator", label: "Calculators" },
         { href: "/portal/resources/handouts", label: "Handouts" },
         { href: "/portal/education", label: "Education" },
+        { href: "/portal/training", label: "Training" },
         { href: "/portal/price-list", label: "Price list" },
         { href: "/portal/reports", label: "Reports" },
         {

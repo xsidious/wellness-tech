@@ -17,6 +17,7 @@ import {
   readRemoteMetrics,
 } from "@/lib/connected-sites";
 import { money } from "@/lib/money";
+import { isDashboardHiddenSite } from "@/lib/partner-routing";
 
 export default async function ConnectedSitesPage({
   searchParams,
@@ -24,7 +25,9 @@ export default async function ConnectedSitesPage({
   searchParams: Promise<{ refreshed?: string }>;
 }) {
   const q = await searchParams;
-  const sites = await ensureConnectedSites();
+  const sites = (await ensureConnectedSites()).filter(
+    (s) => !isDashboardHiddenSite(s.slug) && !isDashboardHiddenSite(s.sourceKey),
+  );
   const localAll = sites.map((s) => readLocalMetrics(s.localMetricsJson));
   const openTotal = localAll.reduce((n, m) => n + m.ordersOpen, 0);
   const patientsTotal = localAll.reduce((n, m) => n + m.patients, 0);

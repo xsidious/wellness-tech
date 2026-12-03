@@ -13,6 +13,8 @@ import { tierLabel } from "@/lib/rules";
 
 export default async function AdminPracticesPage() {
   const practices = await prisma.organization.findMany({
+    // Hope & Haven is a referral partner, not a clinic — keep it off the clinic list.
+    where: { slug: { not: "hope-and-haven-partner" } },
     orderBy: { createdAt: "desc" },
     include: {
       locations: true,

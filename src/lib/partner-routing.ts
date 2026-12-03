@@ -82,3 +82,10 @@ export function partnerRoutingFor(site: PartnerClinicSite | string): PartnerRout
   const key = String(site || "kian-prive") as PartnerClinicSite;
   return PARTNER_ROUTING[key] || PARTNER_ROUTING["kian-prive"];
 }
+
+/** Referral-only partners are not clinics, so they stay off clinic/partner dashboards (routing + intake still work). */
+export const DASHBOARD_HIDDEN_PARTNER_SITES: readonly string[] = ["hope-and-haven"];
+
+export function isDashboardHiddenSite(site: string | null | undefined) {
+  return DASHBOARD_HIDDEN_PARTNER_SITES.includes(String(site || ""));
+}

@@ -11,6 +11,7 @@ import { MarketingShell } from "@/components/MarketingShell";
 import { PageBanner } from "@/components/PageBanner";
 import { photos } from "@/lib/photos";
 import { exosomeCatalog, exosomeUse } from "@/lib/exosome-catalog";
+import { KianPayLinkCta } from "@/components/KianPayLinkCta";
 
 export default function ExosomesPage() {
   const lines = [...exosomeCatalog].sort(
@@ -34,6 +35,11 @@ export default function ExosomesPage() {
         <p className="note" style={{ margin: 0 }}>
           {lines.length} Celexo / Lumidor lines in the public catalog. Portal checkout for exosomes remains held for compliance.
         </p>
+        <KianPayLinkCta
+          subject="KIAN pay link: exosome order"
+          label="Request an exosome pay link"
+          detail="Send the items and quantities you want. We reply with a secure KIAN Privé pay link, and you pay by card there."
+        />
         {[...groups.entries()].map(([category, items]) => (
           <div className="stack" key={category}>
             <h2 style={{ margin: 0 }}>{category}</h2>

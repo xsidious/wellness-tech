@@ -11,6 +11,7 @@ import Link from "next/link";
 import { MarketingShell } from "@/components/MarketingShell";
 import { equipmentCatalog, equipmentHoldReason } from "@/lib/equipment-catalog";
 import { photos } from "@/lib/photos";
+import { KianPayLinkCta } from "@/components/KianPayLinkCta";
 
 export default function SuppliesPage() {
   const celexo = equipmentCatalog[0];
@@ -50,6 +51,12 @@ export default function SuppliesPage() {
             <span className="muted" style={{ fontSize: 12 }}>{celexo.disclaimer}</span>
           </div>
         </article>
+
+        <KianPayLinkCta
+          subject="KIAN pay link: Celexo PRO machine"
+          label="Request a Celexo PRO pay link"
+          detail="Device pricing is quoted per practice. Ask for a quote and we reply with a secure KIAN Privé pay link for the agreed amount."
+        />
 
         <div className="grid-2" style={{ marginTop: 8 }}>
           {celexo.handpieces.map((hp) => (

@@ -16,7 +16,7 @@ import {
 } from "@/lib/connected-sites";
 import { money } from "@/lib/money";
 import { probeEventideReadiness } from "@/lib/eventide-readiness";
-import { PARTNER_ROUTING } from "@/lib/partner-routing";
+import { PARTNER_ROUTING, isDashboardHiddenSite } from "@/lib/partner-routing";
 import { prisma } from "@/lib/prisma";
 
 function queueItems(remote: SiteRemoteMetrics) {
@@ -29,7 +29,7 @@ export default async function HubControlPage({
   searchParams: Promise<{ refreshed?: string }>;
 }) {
   const q = await searchParams;
-  const [sites, patientsOpen, ordersOpen, prescriptionsPending, eventidePharmacy, latestVrOrder] =
+  const [allSites, patientsOpen, ordersOpen, prescriptionsPending, eventidePharmacy, latestVrOrder] =
     await Promise.all([
       ensureConnectedSites(),
       prisma.clinicalPatient.count({
@@ -49,6 +49,7 @@ export default async function HubControlPage({
     ]);
   const eventide = await probeEventideReadiness(latestVrOrder?.eventideOrderId || undefined);
 
+  const sites = allSites.filter((s) => !isDashboardHiddenSite(s.slug) && !isDashboardHiddenSite(s.sourceKey));
   const kian = sites.find((s) => s.slug === "kian-prive");
   const remote = kian ? readRemoteMetrics(kian.remoteMetricsJson) : {};
   const local = kian ? readLocalMetrics(kian.localMetricsJson) : null;
@@ -130,7 +131,9 @@ export default async function HubControlPage({
               </tr>
             </thead>
             <tbody>
-              {Object.values(PARTNER_ROUTING).map((row) => (
+              {Object.values(PARTNER_ROUTING)
+                .filter((row) => !isDashboardHiddenSite(row.site))
+                .map((row) => (
                 <tr key={row.site}>
                   <td>
                     <b>{row.label}</b>
@@ -340,7 +343,7 @@ export default async function HubControlPage({
 
       <SectionCard
         title="Partner portals"
-        description="Each partner org sees only its patients and orders. Hope & Haven is a referral partner (not a clinic)."
+        description="Each partner clinic org sees only its own patients and orders."
       >
         <div className="table-wrap">
           <table className="table">

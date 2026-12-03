@@ -44,6 +44,7 @@ export default async function ResourcesPage({
 
       <div className="ws-quick-grid">
         <QuickLink href="/portal/education" title="Materials" body="Shareable decks and product education" />
+        <QuickLink href="/portal/training" title="Training" body="Onboarding, ordering, exosome, and device modules" />
         <QuickLink href="/portal/price-list" title="Product directory" body="Formulary pricing by class" />
         <QuickLink href="/portal/resources/calculator" title="Peptide calculators" body="Reconstitution & dosing helper" />
         <QuickLink href="/portal/resources/handouts" title="Patient handouts" body="Printable injection & storage guides" />

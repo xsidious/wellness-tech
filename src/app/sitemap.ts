@@ -7,6 +7,7 @@ const routes: Array<{ path: string; priority: number; changeFrequency: MetadataR
   { path: "/products", priority: 0.9, changeFrequency: "weekly" },
   { path: "/exosomes", priority: 0.8, changeFrequency: "monthly" },
   { path: "/supplies", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/training", priority: 0.7, changeFrequency: "monthly" },
   { path: "/about", priority: 0.7, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.8, changeFrequency: "monthly" },
   { path: "/compliance", priority: 0.6, changeFrequency: "monthly" },

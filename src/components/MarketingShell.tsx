@@ -6,8 +6,9 @@ function NavLinks() {
   return (
     <>
       <Link href="/products">Therapies</Link>
-      <Link href="/exosomes">Exosomes</Link>
+      <Link href="/exosomes">Exosome</Link>
       <Link href="/supplies">Equipment</Link>
+      <Link href="/training">Training</Link>
       <Link href="/affiliates">Affiliates</Link>
       <Link href="/compliance">503A / 503B</Link>
       <Link href="/login">Sign in</Link>
@@ -78,6 +79,7 @@ export function MarketingShell({
                 <strong style={{ color: "white" }}>Company</strong>
                 <Link href="/about">About</Link>
                 <Link href="/products">Shop</Link>
+                <Link href="/training">Training</Link>
                 <Link href="/affiliates">Affiliates</Link>
                 <Link href="/compliance">503A / 503B</Link>
                 <Link href="/contact">Contact</Link>
