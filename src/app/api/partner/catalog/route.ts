@@ -11,7 +11,6 @@ export async function GET(request: Request) {
   const products = await prisma.product.findMany({
     where: { active: true, orderable: true },
     orderBy: [{ category: "asc" }, { name: "asc" }],
-    take: 500,
   });
 
   return NextResponse.json({
