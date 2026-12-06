@@ -5,6 +5,10 @@ type SendEmailInput = {
   html: string;
 };
 
+function isResendDevFrom(from: string) {
+  return /@resend\.dev\b/i.test(from);
+}
+
 export async function sendTransactionalEmail(input: SendEmailInput) {
   const from =
     process.env.RESEND_FROM_EMAIL?.trim() ||
@@ -28,6 +32,13 @@ export async function sendTransactionalEmail(input: SendEmailInput) {
       throw new Error("RESEND_API_KEY is not configured.");
     }
     return { ok: true as const, provider: "log" as const };
+  }
+
+  // onboarding@resend.dev only delivers to the Resend account owner — customer mail will not appear in production traffic.
+  if (isResendDevFrom(from)) {
+    console.error(
+      "[email] RESEND_FROM_EMAIL uses resend.dev. Verify thewellnesstech.com (or wellnesstechdistribution.com) DNS in Resend, then set RESEND_FROM_EMAIL to that domain.",
+    );
   }
 
   const response = await fetch("https://api.resend.com/emails", {
