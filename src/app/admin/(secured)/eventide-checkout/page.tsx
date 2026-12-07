@@ -1,4 +1,5 @@
 import { getPatientCheckoutReadiness } from "@/lib/vitaclinic-checkout";
+import { VitaClinicAcceptPayDemo } from "@/components/VitaClinicAcceptPayDemo";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default async function EventideCheckoutReadinessPage() {
         <h1 className="mt-1 text-2xl font-semibold text-stone-900">Patient checkout readiness</h1>
         <p className="mt-2 text-sm text-stone-600">
           Patient pays on our domain; VitaRelay is merchant of record; pharmacy ships; markup accrues to your
-          payouts. This page is read-only and does not place orders or send email.
+          payouts. Readiness is live; use the Accept.js panel below only with a real unpaid VitaClinic order id.
         </p>
       </div>
 
@@ -22,7 +23,7 @@ export default async function EventideCheckoutReadinessPage() {
         }`}
       >
         {readiness.ready
-          ? "Ready to process patient_checkout once you flip PATIENT_CHECKOUT_ENABLED and wire the storefront UI."
+          ? "Patient checkout is ready — Accept.js + shop listings are live. APIs: /api/vitaclinic/payment-config, /api/vitaclinic/orders, /api/vitaclinic/orders/[id]/pay."
           : "Not ready yet — finish Eventide Vita Clinic setup first."}
       </div>
 
@@ -75,14 +76,23 @@ export default async function EventideCheckoutReadinessPage() {
       ) : null}
 
       <div className="rounded-xl border border-stone-200 p-4 text-sm text-stone-600">
-        <p className="font-medium text-stone-900">Eventide login needed to finish</p>
+        <p className="font-medium text-stone-900">Still open on your side</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>Activate this org as an active Vita Clinic (fixes not_vita_clinic on Accept.js).</li>
-          <li>Enable the patient shop and list products at retail (cost + markup) prices.</li>
           <li>Complete Routable payout onboarding so markup can pay out.</li>
+          <li>Upload Carmen license + signature in Team.</li>
           <li>Keep Practice API for staff wholesale; use patient_checkout only for DTC.</li>
+          <li>Rotate the Eventide password after portal work.</li>
         </ol>
       </div>
+
+      {readiness.acceptJsAvailable ? (
+        <div className="space-y-2">
+          <p className="text-sm text-stone-600">
+            Create an unpaid order with <code className="text-xs">POST /api/vitaclinic/orders</code>, then pay it here.
+          </p>
+          <VitaClinicAcceptPayDemo />
+        </div>
+      ) : null}
     </div>
   );
 }

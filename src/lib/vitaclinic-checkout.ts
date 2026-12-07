@@ -27,6 +27,56 @@ export function patientCheckoutEnabled() {
   return (process.env.PATIENT_CHECKOUT_ENABLED || "").trim().toLowerCase() === "true";
 }
 
+function extractAcceptJsKeys(payload: Record<string, unknown> | null | undefined) {
+  const root = payload || {};
+  const nested =
+    root.data && typeof root.data === "object" ? (root.data as Record<string, unknown>) : null;
+  const checkout =
+    (root.checkout && typeof root.checkout === "object"
+      ? (root.checkout as Record<string, unknown>)
+      : null) ||
+    (nested?.checkout && typeof nested.checkout === "object"
+      ? (nested.checkout as Record<string, unknown>)
+      : null);
+  const publicClientKey = String(
+    root.public_client_key ||
+      nested?.public_client_key ||
+      checkout?.public_client_key ||
+      "",
+  ).trim();
+  const apiLoginId = String(
+    root.api_login_id || nested?.api_login_id || checkout?.api_login_id || "",
+  ).trim();
+  const acceptJsUrl = String(
+    root.accept_js_url ||
+      nested?.accept_js_url ||
+      checkout?.accept_js_url ||
+      "https://js.authorize.net/v1/Accept.js",
+  ).trim();
+  return { publicClientKey, apiLoginId, acceptJsUrl };
+}
+
+/** Public Accept.js keys for the storefront (no secrets beyond client key). */
+export async function getAcceptJsConfig() {
+  if (!patientCheckoutEnabled()) {
+    return { ok: false as const, error: "Patient checkout is disabled.", code: "flag_off" };
+  }
+  const payConfig = await vrFetch<Record<string, unknown>>("/payment-methods/config");
+  if (!payConfig.ok) {
+    return { ok: false as const, error: payConfig.error, code: payConfig.code || "config_failed" };
+  }
+  const keys = extractAcceptJsKeys(payConfig.data);
+  if (!keys.publicClientKey || !keys.apiLoginId) {
+    return { ok: false as const, error: "Accept.js keys missing.", code: "missing_keys" };
+  }
+  return {
+    ok: true as const,
+    apiLoginId: keys.apiLoginId,
+    publicClientKey: keys.publicClientKey,
+    acceptJsUrl: keys.acceptJsUrl,
+  };
+}
+
 type VrError = { error?: { code?: string; message?: string } | string; message?: string };
 
 async function vrFetch<T>(path: string, init?: RequestInit): Promise<
@@ -161,10 +211,8 @@ export async function getPatientCheckoutReadiness(): Promise<PatientCheckoutRead
           : `Accept.js config failed: ${payConfig.code || payConfig.error}`,
       );
     } else {
-      acceptJsAvailable = Boolean(
-        (payConfig.data as { public_client_key?: string; api_login_id?: string }).public_client_key ||
-          (payConfig.data as { checkout?: { public_client_key?: string } }).checkout?.public_client_key,
-      );
+      const accept = extractAcceptJsKeys(payConfig.data);
+      acceptJsAvailable = Boolean(accept.publicClientKey && accept.apiLoginId);
       if (!acceptJsAvailable) blockers.push("Accept.js keys missing from payment-methods/config.");
     }
   }
