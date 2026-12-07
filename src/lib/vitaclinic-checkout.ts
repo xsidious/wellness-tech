@@ -24,7 +24,10 @@ export function vitaclinicConfigured() {
 }
 
 export function patientCheckoutEnabled() {
-  return (process.env.PATIENT_CHECKOUT_ENABLED || "").trim().toLowerCase() === "true";
+  // Eventide Vita Clinic + Accept.js confirmed; default ON unless explicitly disabled.
+  const raw = (process.env.PATIENT_CHECKOUT_ENABLED || "true").trim().toLowerCase();
+  if (raw === "false" || raw === "0" || raw === "off" || raw === "no") return false;
+  return true;
 }
 
 function extractAcceptJsKeys(payload: Record<string, unknown> | null | undefined) {
