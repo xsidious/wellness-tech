@@ -265,7 +265,50 @@ export type CreatePatientCheckoutInput = {
   };
   items: Array<{ sku?: string; product_id?: string; family_key?: string; quantity: number }>;
   shippingMethod?: "ground" | "overnight";
+  /**
+   * Standard VitaClinic intake answers (POST /intakes).
+   * Required for Rx shop items when product intake forms are not enabled.
+   * Keys: https://api.vitarelay.com/getting-started/intake-responses
+   */
+  intakeResponses?: Record<string, unknown>;
+  intakeCategory?: "async" | "hormone";
 };
+
+/** Submit standard VitaClinic intake (category async|hormone). No email side effects. */
+export async function submitPatientCheckoutIntake(input: {
+  patientId?: string;
+  externalPatientId?: string;
+  externalIntakeId?: string;
+  category?: "async" | "hormone";
+  responses: Record<string, unknown>;
+}) {
+  if (!patientCheckoutEnabled()) {
+    return { ok: false as const, error: "Patient checkout is disabled." };
+  }
+  if (!input.patientId && !input.externalPatientId) {
+    return { ok: false as const, error: "patientId or externalPatientId required." };
+  }
+  const body: Record<string, unknown> = {
+    category: input.category || "async",
+    responses: input.responses,
+  };
+  if (input.patientId) body.patient_id = input.patientId;
+  if (input.externalPatientId) body.external_patient_id = input.externalPatientId;
+  if (input.externalIntakeId) body.external_intake_id = input.externalIntakeId;
+
+  const intake = await vrFetch<{ id?: string; data?: { id?: string }; warnings?: unknown }>("/intakes", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  if (!intake.ok) {
+    return { ok: false as const, status: intake.status, error: intake.error, code: intake.code };
+  }
+  return {
+    ok: true as const,
+    intakeId: intake.data.id || intake.data.data?.id || null,
+    warnings: intake.data.warnings || null,
+  };
+}
 
 /**
  * Creates an unpaid VitaClinic order (billing_mode=patient_checkout).
@@ -314,6 +357,19 @@ export async function createPatientCheckoutOrder(input: CreatePatientCheckoutInp
     return { ok: false as const, error: `Create patient failed: ${patient.error}`, readiness };
   }
   const patientId = patient.data.id || patient.data.data?.id;
+
+  if (input.intakeResponses) {
+    const intake = await submitPatientCheckoutIntake({
+      patientId: patientId || undefined,
+      externalPatientId: input.externalPatientId,
+      externalIntakeId: `${input.externalOrderId}-intake`,
+      category: input.intakeCategory || "async",
+      responses: input.intakeResponses,
+    });
+    if (!intake.ok) {
+      return { ok: false as const, error: `Create intake failed: ${intake.error}`, readiness };
+    }
+  }
 
   const order = await vrFetch<{
     id?: string;

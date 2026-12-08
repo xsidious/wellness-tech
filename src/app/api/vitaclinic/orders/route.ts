@@ -74,6 +74,13 @@ export async function POST(req: Request) {
     shippingMethodRaw === "ground" || shippingMethodRaw === "overnight"
       ? shippingMethodRaw
       : undefined;
+  const intakeCategoryRaw = asString(body.intakeCategory);
+  const intakeCategory =
+    intakeCategoryRaw === "async" || intakeCategoryRaw === "hormone" ? intakeCategoryRaw : undefined;
+  const intakeResponses =
+    body.intakeResponses && typeof body.intakeResponses === "object"
+      ? (body.intakeResponses as Record<string, unknown>)
+      : undefined;
 
   if (
     !externalOrderId ||
@@ -99,6 +106,8 @@ export async function POST(req: Request) {
     shippingAddress,
     items,
     shippingMethod,
+    intakeResponses,
+    intakeCategory,
   });
   if (!result.ok) {
     return NextResponse.json(
