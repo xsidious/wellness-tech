@@ -65,6 +65,7 @@ export async function POST(req: Request) {
   const email = asString(body.email);
   const firstName = asString(body.firstName);
   const lastName = asString(body.lastName);
+  const dateOfBirth = asString(body.dateOfBirth);
   const phone = asString(body.phone) || undefined;
   const shippingAddress = parseShipping(body.shippingAddress);
   const items = parseItems(body.items);
@@ -80,6 +81,7 @@ export async function POST(req: Request) {
     !email.includes("@") ||
     !firstName ||
     !lastName ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) ||
     !shippingAddress ||
     !items
   ) {
@@ -93,6 +95,7 @@ export async function POST(req: Request) {
     phone,
     firstName,
     lastName,
+    dateOfBirth,
     shippingAddress,
     items,
     shippingMethod,

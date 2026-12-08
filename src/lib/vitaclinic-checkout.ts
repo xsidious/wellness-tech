@@ -253,6 +253,8 @@ export type CreatePatientCheckoutInput = {
   phone?: string;
   firstName: string;
   lastName: string;
+  /** YYYY-MM-DD — required by VitaClinic /patients */
+  dateOfBirth: string;
   shippingAddress: {
     line1: string;
     line2?: string;
@@ -280,20 +282,28 @@ export async function createPatientCheckoutOrder(input: CreatePatientCheckoutInp
     };
   }
 
+  const state = String(input.shippingAddress.state || "")
+    .toUpperCase()
+    .slice(0, 2);
+  const postal = String(input.shippingAddress.postal || "").replace(/\s+/g, "").slice(0, 10);
+  // VitaClinic /patients rejects `country` on address; shipping_address on /orders still takes it.
+  const address = {
+    line1: input.shippingAddress.line1,
+    line2: input.shippingAddress.line2 || undefined,
+    city: input.shippingAddress.city,
+    state,
+    postal_code: postal,
+  };
+  const country = (input.shippingAddress.country || "US").slice(0, 2).toUpperCase();
+
   const patientBody = {
     external_patient_id: input.externalPatientId,
     email: input.email,
     phone: input.phone,
     first_name: input.firstName,
     last_name: input.lastName,
-    shipping_address: {
-      line1: input.shippingAddress.line1,
-      line2: input.shippingAddress.line2,
-      city: input.shippingAddress.city,
-      state: input.shippingAddress.state,
-      postal_code: input.shippingAddress.postal,
-      country: input.shippingAddress.country || "US",
-    },
+    dob: input.dateOfBirth,
+    address,
   };
 
   const patient = await vrFetch<{ id?: string; data?: { id?: string } }>("/patients", {
@@ -319,6 +329,11 @@ export async function createPatientCheckoutOrder(input: CreatePatientCheckoutInp
       external_order_id: input.externalOrderId,
       billing_mode: "patient_checkout",
       shipping_method: input.shippingMethod || "ground",
+      shipping_address: {
+        name: `${input.firstName} ${input.lastName}`.trim(),
+        ...address,
+        country,
+      },
       items: input.items.map((item) => {
         if (item.family_key) return { family_key: item.family_key, quantity: item.quantity };
         if (item.sku) return { sku: item.sku, quantity: item.quantity };
